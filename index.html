@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="es" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#4f46e5" />
+  <title>NativeFlow — Tutor de Inglés por Voz</title>
+
+  <!-- Manifiesto PWA para Android -->
+  <link rel="manifest" href="./manifest.json" />
+
+  <!-- Tailwind CSS & Icons -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Tus estilos propios -->
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body class="bg-slate-950 text-slate-100 h-[100dvh] flex flex-col overflow-hidden select-none">
+
+  <!-- Toast de avisos -->
+  <div id="toast" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 hidden max-w-[90vw] rounded-xl bg-slate-800 border border-slate-700 px-4 py-2.5 shadow-xl text-xs flex items-center gap-2">
+    <i id="toast-icon" class="fa-solid fa-circle-info text-indigo-400"></i>
+    <span id="toast-msg"></span>
+  </div>
+
+  <!-- Barra superior -->
+  <header class="h-16 px-4 bg-slate-900/90 backdrop-blur border-b border-slate-800 flex items-center justify-between shrink-0 z-20">
+    <div class="flex items-center gap-3 min-w-0">
+      <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-500 to-blue-600 flex items-center justify-center text-white shadow-md">
+        <i class="fa-solid fa-microphone-lines"></i>
+      </div>
+      <div class="min-w-0">
+        <h1 class="font-bold text-sm leading-tight truncate">NativeFlow Voice</h1>
+        <div class="flex items-center gap-1.5 text-[11px] text-slate-400">
+          <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+          <span id="active-scenario-label" class="truncate">Charla casual</span>
+          <span>•</span>
+          <span id="active-level-badge" class="text-indigo-400 font-medium">B2</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-2">
+      <button id="toggle-settings-btn" class="p-2.5 rounded-xl bg-slate-800 text-slate-300 hover:text-white" title="Ajustes">
+        <i class="fa-solid fa-sliders"></i>
+      </button>
+    </div>
+  </header>
+
+  <!-- Panel deslizable de ajustes (Nivel, Escenario, API Key) -->
+  <section id="settings-panel" class="hidden bg-slate-900 border-b border-slate-800 p-4 space-y-4 z-10 shrink-0">
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+      <div>
+        <label class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold block mb-1">Nivel</label>
+        <div class="grid grid-cols-3 gap-1.5">
+          <button data-level="B1" class="level-btn py-1.5 rounded-lg text-xs font-semibold border border-slate-700 bg-slate-800">B1</button>
+          <button data-level="B2" class="level-btn py-1.5 rounded-lg text-xs font-semibold border border-slate-700 bg-slate-800">B2</button>
+          <button data-level="C1" class="level-btn py-1.5 rounded-lg text-xs font-semibold border border-slate-700 bg-slate-800">C1</button>
+        </div>
+      </div>
+
+      <div>
+        <label class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold block mb-1">Escenario</label>
+        <select id="scenario-select" class="w-full rounded-lg bg-slate-800 border border-slate-700 px-3 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500">
+          <option value="casual">Charla casual (Alex)</option>
+          <option value="interview">Entrevista Tech (Jordan)</option>
+          <option value="standup">Daily Standup (Sam)</option>
+          <option value="travel">Viajes y vida diaria (Taylor)</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 items-center">
+      <div>
+        <label class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold block mb-1">
+          API Key de Gemini (solo para probar en local)
+        </label>
+        <input id="api-key-input" type="password" placeholder="Pega tu key aquí (AIza...)" class="w-full rounded-lg bg-slate-800 border border-slate-700 px-3 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+      </div>
+      <div class="flex items-center justify-between pt-3 sm:pt-4">
+        <label class="text-xs text-slate-300 flex items-center gap-2 cursor-pointer">
+          <input id="auto-speak-toggle" type="checkbox" checked class="accent-indigo-500 w-4 h-4" />
+          Auto-leer respuestas
+        </label>
+        <button id="reset-btn" class="text-xs text-indigo-400 hover:underline font-medium">
+          <i class="fa-solid fa-rotate-right mr-1"></i>Reiniciar
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Historial de conversación -->
+  <main id="chat-messages" class="flex-1 overflow-y-auto px-4 py-5 space-y-4 select-text">
+    <!-- Mensajes generados por app.js -->
+  </main>
+
+  <!-- Subtítulo en vivo mientras hablas -->
+  <div id="live-transcript-box" class="hidden px-4 pb-2">
+    <div class="rounded-xl bg-indigo-500/15 border border-indigo-500/30 px-3 py-2 text-xs text-indigo-200 flex items-center gap-2">
+      <span class="w-2 h-2 rounded-full bg-red-500 animate-pulse shrink-0"></span>
+      <span id="live-transcript-text" class="italic truncate">Escuchando...</span>
+    </div>
+  </div>
+
+  <!-- Zona inferior centrada en VOZ (Android-friendly) -->
+  <footer class="p-4 pb-6 bg-slate-900 border-t border-slate-800 shrink-0 flex flex-col items-center gap-3">
+    <!-- Botón principal de micrófono -->
+    <div class="flex items-center justify-center gap-5 w-full max-w-md">
+      <button id="stop-audio-btn" class="w-11 h-11 rounded-full bg-slate-800 text-slate-400 hover:text-white flex items-center justify-center transition-colors" title="Detener voz">
+        <i class="fa-solid fa-volume-xmark"></i>
+      </button>
+
+      <button id="mic-btn" class="relative w-20 h-20 rounded-full bg-indigo-600 hover:bg-indigo-500 active:scale-95 text-white text-2xl shadow-lg shadow-indigo-600/30 flex items-center justify-center transition-all" aria-label="Hablar">
+        <i id="mic-icon" class="fa-solid fa-microphone"></i>
+      </button>
+
+      <button id="toggle-text-btn" class="w-11 h-11 rounded-full bg-slate-800 text-slate-400 hover:text-white flex items-center justify-center transition-colors" title="Escribir por teclado">
+        <i class="fa-solid fa-keyboard"></i>
+      </button>
+    </div>
+
+    <p id="voice-status" class="text-[11px] text-slate-400">
+      Toca el micrófono para hablar en inglés
+    </p>
+
+    <!-- Input de texto opcional (oculto por defecto para priorizar la voz) -->
+    <form id="chat-form" class="hidden w-full max-w-md flex gap-2 mt-1">
+      <input id="user-input" type="text" placeholder="Escribe en inglés o español..." class="flex-1 rounded-xl bg-slate-800 border border-slate-700 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+      <button type="submit" class="px-4 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-medium">
+        <i class="fa-solid fa-paper-plane"></i>
+      </button>
+    </form>
+  </footer>
+
+  <!-- Tu lógica separada -->
+  <script src="./app.js"></script>
+</body>
+</html>

@@ -1,0 +1,9 @@
+{
+  "name": "NativeFlow — Tutor de Inglés",
+  "short_name": "NativeFlow",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#020617",
+  "theme_color": "#4f46e5",
+  "orientation": "portrait"
+}
